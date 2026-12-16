@@ -7,7 +7,6 @@ using System.Threading;
 using Fries.Inspector;
 using UnityEngine;
 
-// TODO 在打包时通过预编译指令，将不必要的检查全部剔除
 
 namespace Fries.EvtSystem {
     [Serializable]
@@ -37,106 +36,131 @@ namespace Fries.EvtSystem {
     }
 
     public static class Evt {
+        private static readonly List<Action> metaResets = new();
+        private static void registerMetaReset(Action reset) => metaResets.Add(reset);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void resetMetas() {
+            foreach (Action reset in metaResets) reset();
+        }
+
         private static class EventMeta<T> {
             // ReSharper disable once StaticFieldInGenericType
             public static readonly string eventName;
             // ReSharper disable once StaticFieldInGenericType
             public static readonly Type declaringType;
+            private static Evtsys.EvtSlot slot;
+            private static Evtsys owner;
 
             static EventMeta() {
                 eventName = typeof(T).Name;
                 declaringType = typeof(T).DeclaringType ?? typeof(GlobalEvt);
+                registerMetaReset(() => { slot = null; owner = null; });
+            }
+
+            public static Evtsys.EvtSlot resolve(Evtsys inst) {
+                Evtsys.mainThreadAssert();
+                if (ReferenceEquals(owner, inst)) return slot;
+                Evtsys.EvtSlot resolved = inst.resolveSlot(declaringType, eventName);
+                if (resolved != null) { slot = resolved; owner = inst; }
+                return resolved;
             }
         }
 
         public static void Trigger<E>(params object[] objects) {
-            string eventType = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
-            Evtsys.inst.triggerListener(declaringType, eventType, objects);
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
+            inst.triggerSlot(slot, objects, objects.Length);
         }
-        
+
+        public static void TriggerNonAlloc<E>(E evt) where E : class {
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
+            inst.triggerSlotRef(slot, evt);
+        }
+
         public static void TriggerNonAlloc<E>() {
-            string eventType = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
             
-            object[] buffer = Evtsys.inst.rentBuffer(0);
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventType, buffer, 0);
+            object[] buffer = inst.rentBuffer(0);
+            inst.triggerSlotNonAlloc(slot, buffer, 0);
         }
 
         public static void TriggerNonAlloc<E>(object arg0) {
-            string eventType = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
             
-            object[] buffer = Evtsys.inst.rentBuffer(1);
+            object[] buffer = inst.rentBuffer(1);
             buffer[0] = arg0;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventType, buffer, 1);
+            inst.triggerSlotNonAlloc(slot, buffer, 1);
         }
 
         public static void TriggerNonAlloc<E>(object arg0, object arg1) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
             
-            object[] buffer = Evtsys.inst.rentBuffer(2);
+            object[] buffer = inst.rentBuffer(2);
             buffer[0] = arg0;
             buffer[1] = arg1;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 2);
+            inst.triggerSlotNonAlloc(slot, buffer, 2);
         }
         
         public static void TriggerNonAlloc<E>(object arg0, object arg1, object arg2) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
             
-            object[] buffer = Evtsys.inst.rentBuffer(3);
+            object[] buffer = inst.rentBuffer(3);
             buffer[0] = arg0;
             buffer[1] = arg1;
             buffer[2] = arg2;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 3);
+            inst.triggerSlotNonAlloc(slot, buffer, 3);
         }
         
         public static void TriggerNonAlloc<E>(object arg0, object arg1, object arg2, object arg3) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
 
-            object[] buffer = Evtsys.inst.rentBuffer(4);
+            object[] buffer = inst.rentBuffer(4);
             buffer[0] = arg0;
             buffer[1] = arg1;
             buffer[2] = arg2;
             buffer[3] = arg3;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 4);
+            inst.triggerSlotNonAlloc(slot, buffer, 4);
         }
         
         public static void TriggerNonAlloc<E>(object arg0, object arg1, object arg2, object arg3, object arg4) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
             
-            object[] buffer = Evtsys.inst.rentBuffer(5);
+            object[] buffer = inst.rentBuffer(5);
             buffer[0] = arg0;
             buffer[1] = arg1;
             buffer[2] = arg2;
             buffer[3] = arg3;
             buffer[4] = arg4;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 5);
+            inst.triggerSlotNonAlloc(slot, buffer, 5);
         }
 
         public static void TriggerNonAlloc<E>(object arg0, object arg1, object arg2, object arg3, object arg4, object arg5) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
 
-            object[] buffer = Evtsys.inst.rentBuffer(6);
+            object[] buffer = inst.rentBuffer(6);
             buffer[0] = arg0;
             buffer[1] = arg1;
             buffer[2] = arg2;
             buffer[3] = arg3;
             buffer[4] = arg4;
             buffer[5] = arg5;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 6);
+            inst.triggerSlotNonAlloc(slot, buffer, 6);
         }
 
         public static void TriggerNonAlloc<E>(object arg0, object arg1, object arg2, object arg3, object arg4, object arg5, object arg6) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
             
-            object[] buffer = Evtsys.inst.rentBuffer(7);
+            object[] buffer = inst.rentBuffer(7);
             buffer[0] = arg0;
             buffer[1] = arg1;
             buffer[2] = arg2;
@@ -144,14 +168,14 @@ namespace Fries.EvtSystem {
             buffer[4] = arg4;
             buffer[5] = arg5;
             buffer[6] = arg6;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 7);
+            inst.triggerSlotNonAlloc(slot, buffer, 7);
         }
 
         public static void TriggerNonAlloc<E>(object arg0, object arg1, object arg2, object arg3, object arg4, object arg5, object arg6, object arg7) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
 
-            object[] buffer = Evtsys.inst.rentBuffer(8);
+            object[] buffer = inst.rentBuffer(8);
             buffer[0] = arg0;
             buffer[1] = arg1;
             buffer[2] = arg2;
@@ -160,14 +184,14 @@ namespace Fries.EvtSystem {
             buffer[5] = arg5;
             buffer[6] = arg6;
             buffer[7] = arg7;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 8);
+            inst.triggerSlotNonAlloc(slot, buffer, 8);
         }
         
         public static void TriggerNonAlloc<E>(object arg0, object arg1, object arg2, object arg3, object arg4, object arg5, object arg6, object arg7, object arg8) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
 
-            object[] buffer = Evtsys.inst.rentBuffer(9);
+            object[] buffer = inst.rentBuffer(9);
             buffer[0] = arg0;
             buffer[1] = arg1;
             buffer[2] = arg2;
@@ -177,14 +201,14 @@ namespace Fries.EvtSystem {
             buffer[6] = arg6;
             buffer[7] = arg7;
             buffer[8] = arg8;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 9);
+            inst.triggerSlotNonAlloc(slot, buffer, 9);
         }
         
         public static void TriggerNonAlloc<E>(object arg0, object arg1, object arg2, object arg3, object arg4, object arg5, object arg6, object arg7, object arg8, object arg9) {
-            string eventName = EventMeta<E>.eventName;
-            Type declaringType = EventMeta<E>.declaringType;
+            Evtsys inst = Evtsys.inst;
+            Evtsys.EvtSlot slot = EventMeta<E>.resolve(inst);
             
-            object[] buffer = Evtsys.inst.rentBuffer(10);
+            object[] buffer = inst.rentBuffer(10);
             buffer[0] = arg0;
             buffer[1] = arg1;
             buffer[2] = arg2;
@@ -195,7 +219,7 @@ namespace Fries.EvtSystem {
             buffer[7] = arg7;
             buffer[8] = arg8;
             buffer[9] = arg9;
-            Evtsys.inst.triggerListenerNonAlloc(declaringType, eventName, buffer, 10);
+            inst.triggerSlotNonAlloc(slot, buffer, 10);
         }
     }
     
@@ -206,7 +230,10 @@ namespace Fries.EvtSystem {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Initialize() => mainThreadId = Thread.CurrentThread.ManagedThreadId;
 
-        private static void mainThreadAssert() {
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        [System.Diagnostics.Conditional("FRIES_EVTSYS_VALIDATE")]
+        internal static void mainThreadAssert() {
             if (mainThreadId == Thread.CurrentThread.ManagedThreadId) return;
             throw new InvalidOperationException("Event system can only be used on the main thread!");
         }
@@ -323,6 +350,7 @@ namespace Fries.EvtSystem {
             typeEvent[type][eventName][listenerInfo] = listener;
             
             eventInfoDict[new EventKey(type, eventName)].listeners.Add(listenerInfo);
+            listenerListVersion++;
         }
 
         # region EventKey 实现
@@ -352,54 +380,165 @@ namespace Fries.EvtSystem {
             return Expression.Lambda<Action<object[]>>(body, argsParam).Compile();
         }
         
-        // 完整类型名 -> 事件监听器信息 -> 缓存过的事件触发器 Action
-        private readonly Dictionary<EventKey, Dictionary<EvtListenerInfo, Action<object[]>>> runnableCache = new();
-        private Action<object[]> getRunnable(Type type, string eventName, EvtListenerInfo info, MulticastDelegate listener) {
+        internal sealed class EvtSlot {
+            internal readonly Type declaringType;
+            internal readonly string eventName;
+            internal readonly Type[] expectedParams;
+            internal readonly SortedDictionary<EvtListenerInfo, MulticastDelegate> listeners;
+            internal readonly Dictionary<EvtListenerInfo, Action<object[]>> runnables = new();
+            internal readonly Stack<EvtHandle> handlePool = new();
+            internal readonly ReadonlyEvtInfo readonlyInfo;
+
+            internal EvtListenerInfo[] flatInfos;
+            internal MulticastDelegate[] flatListeners;
+            internal Action<object[]>[] flatRunnables;
+            internal int builtVersion = -1;
+
+            internal object typedRunnables;
+
+            internal EvtSlot(Type declaringType, string eventName, Type[] expectedParams,
+                SortedDictionary<EvtListenerInfo, MulticastDelegate> listeners, ReadonlyEvtInfo readonlyInfo) {
+                this.declaringType = declaringType;
+                this.eventName = eventName;
+                this.expectedParams = expectedParams;
+                this.listeners = listeners;
+                this.readonlyInfo = readonlyInfo;
+            }
+        }
+
+        private readonly Dictionary<EventKey, EvtSlot> slotCache = new();
+
+        internal EvtSlot resolveSlot(Type type, string eventName) {
+            mainThreadAssert();
+
+            EventKey key = new(type, eventName);
+            if (slotCache.TryGetValue(key, out EvtSlot cached)) return cached;
+
+            if (!eventParamList.TryGetValue(type, out var declaredEvents)) {
+                Debug.LogError($"Given Type {type} has no available events!");
+                return null;
+            }
+            if (!declaredEvents.TryGetValue(eventName, out Type[] expectedParams)) {
+                Debug.LogError($"Given Type {type} has no event called {eventName}!");
+                return null;
+            }
+
+            if (!typeEvent.TryGetValue(type, out var listenersByEvent)) {
+                listenersByEvent = new Dictionary<string, SortedDictionary<EvtListenerInfo, MulticastDelegate>>();
+                typeEvent[type] = listenersByEvent;
+            }
+            if (!listenersByEvent.TryGetValue(eventName, out var listeners)) {
+                listeners = new SortedDictionary<EvtListenerInfo, MulticastDelegate>(new ListenerComparer());
+                listenersByEvent[eventName] = listeners;
+            }
+
+            EvtSlot slot = new EvtSlot(type, eventName, expectedParams, listeners, eventInfoDict[key].toReadonly());
+            slotCache[key] = slot;
+            rebuildSlotFlat(slot);
+            return slot;
+        }
+
+        private int listenerListVersion;
+
+        private void rebuildSlotFlat(EvtSlot slot) {
+            int count = slot.listeners.Count;
+            var infos = new EvtListenerInfo[count];
+            var flatListeners = new MulticastDelegate[count];
+            var runnables = new Action<object[]>[count];
+            int i = 0;
+            foreach (var kvp in slot.listeners) {
+                infos[i] = kvp.Key;
+                flatListeners[i] = kvp.Value;
+                slot.runnables.TryGetValue(kvp.Key, out runnables[i]);
+                i++;
+            }
+            slot.flatInfos = infos;
+            slot.flatListeners = flatListeners;
+            slot.flatRunnables = runnables;
+            slot.typedRunnables = null;
+            slot.builtVersion = listenerListVersion;
+        }
+
+        private static Action<object[]> getRunnable(EvtSlot slot, EvtListenerInfo info, MulticastDelegate listener) {
+            
+            if (slot.runnables.TryGetValue(info, out Action<object[]> runnable)) return runnable;
             if (!listener.Method.IsStatic) throw new ArgumentException("Only static methods are supported!");
-            
-            var key = new EventKey(type, eventName);
-            Type[] types = eventParamList[type][eventName];
-            
-            runnableCache.TryAdd(key, new Dictionary<EvtListenerInfo, Action<object[]>>());
-            if (runnableCache[key].TryGetValue(info, out var runnable)) return runnable;
-            
-            Action<object[]> runnable1 = createInvoker(listener, types);
-            runnableCache[key][info] = runnable1;
+
+            Action<object[]> runnable1 = createInvoker(listener, slot.expectedParams);
+            slot.runnables[info] = runnable1;
             return runnable1;
         }
 
-        private static Stack<EvtHandle> evtHandles = new();
+        private static EvtSlot[] frameSlots = new EvtSlot[16];
+        private static EvtHandle[] frameHandles = new EvtHandle[16];
+        private static int frameDepth;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void reset() => evtHandles = new();
-        
+        private static void reset() {
+            frameSlots = new EvtSlot[16];
+            frameHandles = new EvtHandle[16];
+            frameDepth = 0;
+        }
+
         public static EvtHandle evtHandle {
             get {
-                if (evtHandles.TryPeek(out var evtHandle1)) return evtHandle1;
-                return null;
+                int d = frameDepth;
+                if (d == 0) return null;
+                EvtHandle h = frameHandles[d];
+                if (h != null) return h;
+
+                EvtSlot slot = frameSlots[d];
+                Stack<EvtHandle> handlePool = slot.handlePool;
+                if (handlePool.Count > 0) {
+                    h = handlePool.Pop();
+                    h.reset();
+                }
+                else h = new EvtHandle(slot.readonlyInfo);
+                frameHandles[d] = h;
+                return h;
             }
+        }
+
+        private static int pushFrame(EvtSlot slot) {
+            int d = frameDepth + 1;
+            if (d == frameSlots.Length) {
+                Array.Resize(ref frameSlots, d * 2);
+                Array.Resize(ref frameHandles, d * 2);
+            }
+            frameSlots[d] = slot;
+            frameDepth = d;
+            return d;
+        }
+
+        private static void popFrame(int depth, EvtSlot slot) {
+            EvtHandle h = frameHandles[depth];
+            if (h != null) {
+                slot.handlePool.Push(h);
+                frameHandles[depth] = null;
+            }
+            frameDepth = depth - 1;
         }
 
         private readonly object[] empty = Array.Empty<object>();
         private readonly Dictionary<int, List<object[]>> bufferPool = new();
         internal object[] rentBuffer(int paramCount) {
-            mainThreadAssert();
-            
             if (paramCount == 0) return empty;
             
             int size = 2;
             while (size < paramCount) size *= 2;
-            bufferPool.TryAdd(size, new List<object[]>());
             
-            List<object[]> buffers = bufferPool[size];
-            if (buffers.Count == 0) buffers.Add(new object[size]);
+            if (!bufferPool.TryGetValue(size, out var buffers)) {
+                buffers = new List<object[]>();
+                bufferPool[size] = buffers;
+            }
             
+            if (buffers.Count == 0) return new object[size];
+
             object[] buffer = buffers[^1];
+            buffers.RemoveAt(buffers.Count - 1);
             return buffer;
         }
 
         private void returnBuffer(object[] buffer, bool clear = true, int paramCount = -1) {
-            mainThreadAssert();
-
             if (buffer is { Length: 0 }) return;
             
             if (buffer == null || !bufferPool.TryGetValue(buffer.Length, out var list)) {
@@ -417,54 +556,92 @@ namespace Fries.EvtSystem {
         }
         
         internal void triggerListenerNonAlloc(Type type, string eventName, object[] buffer, int argCount) {
-            mainThreadAssert();
-            
-            try { internalTrigger(type, eventName, buffer, argCount); }
+            try {
+                EvtSlot slot = resolveSlot(type, eventName);
+                if (slot != null) internalTrigger(slot, buffer, argCount);
+            }
             finally { returnBuffer(buffer, true, argCount); }
         }
 
         internal void triggerListener(Type type, string eventName, params object[] objects) {
-            mainThreadAssert();
-            internalTrigger(type, eventName, objects, objects.Length);
-        }
-        
-        private Dictionary<EventKey, Stack<EvtHandle>> evtHandleCache = new();
-
-        private EvtHandle getEvtHandle(Type type, string eventName) {
-            EventKey key = new(type, eventName);
-            evtHandleCache.TryAdd(key, new Stack<EvtHandle>());
-            
-            Stack<EvtHandle> evtHandles1 = evtHandleCache[key];
-            if (evtHandles1.Count > 0) {
-                EvtHandle evtHandle1 = evtHandles1.Pop();
-                evtHandle1.reset();
-                return evtHandle1;
-            }
-            
-            return new EvtHandle(eventInfoDict[new EventKey(type, eventName)].toReadonly());
+            EvtSlot slot = resolveSlot(type, eventName);
+            if (slot != null) internalTrigger(slot, objects, objects.Length);
         }
 
-        private void retEvtHandle(Type type, string eventName, EvtHandle evtHandle) {
-            EventKey key = new(type, eventName);
-            evtHandleCache.TryAdd(key, new Stack<EvtHandle>());
-            evtHandleCache[key].Push(evtHandle);
+        internal void triggerSlot(EvtSlot slot, object[] parameters, int length) {
+            if (slot == null) return;
+            internalTrigger(slot, parameters, length);
         }
-        
-        private void internalTrigger(Type type, string eventName, object[] parameters, int length) {
-            if (!eventParamList.ContainsKey(type)) {
-                Debug.LogError($"Given Type {type} has no available events!");
+
+        internal void triggerSlotNonAlloc(EvtSlot slot, object[] buffer, int argCount) {
+            try { if (slot != null) internalTrigger(slot, buffer, argCount); }
+            finally { returnBuffer(buffer, true, argCount); }
+        }
+
+        internal void triggerSlotRef<E>(EvtSlot slot, E evt) where E : class {
+            if (slot == null) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FRIES_EVTSYS_VALIDATE
+            Type[] expectedParams = slot.expectedParams;
+            if (expectedParams.Length != 1 || expectedParams[0] != typeof(E)) {
+                Debug.LogError(
+                    $"Event {slot.eventName} of type {slot.declaringType} is not a class-form event whose single " +
+                    $"parameter is {typeof(E)}; the strongly-typed TriggerNonAlloc overload only serves class declarers!");
                 return;
             }
-
-            if (!eventParamList[type].ContainsKey(eventName)) {
-                Debug.LogError($"Given Type {type} has no event called {eventName}!");
+            if (evt == null) {
+                Debug.LogError($"Event {slot.eventName} received a null event instance!");
                 return;
             }
+#endif
 
-            Type[] expectedParams = eventParamList[type][eventName];
+            if (slot.builtVersion != listenerListVersion) rebuildSlotFlat(slot);
+            if (!(slot.typedRunnables is Action<E>[] typed)) typed = buildTypedRunnables<E>(slot);
+
+            int depth = pushFrame(slot);
+            try {
+                EvtListenerInfo[] infos = slot.flatInfos;
+                for (int i = 0; i < typed.Length; i++) {
+                    try {
+                        EvtHandle h = frameHandles[depth];
+                        if (h != null) {
+                            h.nextListener = infos[i];
+                            if (!h.shouldProcess()) continue;
+                        }
+                        typed[i](evt);
+                    }
+                    catch (Exception e) {
+                        Debug.LogError($"Catch error in one of the Event Listener: {e}");
+                    }
+                }
+            }
+            finally { popFrame(depth, slot); }
+        }
+
+        private static Action<E>[] buildTypedRunnables<E>(EvtSlot slot) where E : class {
+            MulticastDelegate[] flatListeners = slot.flatListeners;
+            var typed = new Action<E>[flatListeners.Length];
+            for (int i = 0; i < typed.Length; i++) {
+                if (flatListeners[i] is Action<E> direct) typed[i] = direct;
+                else typed[i] = compileTypedInvoker<E>(flatListeners[i]);
+            }
+            slot.typedRunnables = typed;
+            return typed;
+        }
+
+        private static Action<E> compileTypedInvoker<E>(MulticastDelegate listener) where E : class {
+            var evtParam = Expression.Parameter(typeof(E), "evt");
+            Type listenerParamType = listener.Method.GetParameters()[0].ParameterType;
+            Expression body = Expression.Call(listener.Method, Expression.Convert(evtParam, listenerParamType));
+            return Expression.Lambda<Action<E>>(body, evtParam).Compile();
+        }
+
+        
+        private void internalTrigger(EvtSlot slot, object[] parameters, int length) {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || FRIES_EVTSYS_VALIDATE
+            Type[] expectedParams = slot.expectedParams;
             if (length != expectedParams.Length) {
                 Debug.LogError(
-                    $"Event {eventName} of type {type} expects {expectedParams.Length} parameters, " +
+                    $"Event {slot.eventName} of type {slot.declaringType} expects {expectedParams.Length} parameters, " +
                     $"but received {length}!"
                 );
                 return;
@@ -475,31 +652,35 @@ namespace Fries.EvtSystem {
                 var expected = expectedParams[i];
                 if (arg == null) {
                     if (!expected.IsValueType || Nullable.GetUnderlyingType(expected) != null) continue;
-                    Debug.LogError($"Event {eventName} parameter {i} is Non-nullable Type {expected} but received null!");
+                    Debug.LogError($"Event {slot.eventName} parameter {i} is Non-nullable Type {expected} but received null!");
                     return;
                 }
                 if (!expected.IsInstanceOfType(arg)) {
                     Debug.LogError(
-                        $"Event {eventName} parameter {i} expects {expected}, " +
+                        $"Event {slot.eventName} parameter {i} expects {expected}, " +
                         $"but got {arg.GetType()}!"
                     );
                     return;
                 }
             }
+#endif
 
-            EvtHandle handle = getEvtHandle(type, eventName);
-            evtHandles.Push(handle);
+            if (slot.builtVersion != listenerListVersion) rebuildSlotFlat(slot);
 
+            int depth = pushFrame(slot);
             try {
-                if (!typeEvent.ContainsKey(type))
-                    typeEvent[type] = new();
-                if (!typeEvent[type].ContainsKey(eventName))
-                    typeEvent[type][eventName] = new();
-                foreach (var listenerKvp in typeEvent[type][eventName]) {
+                EvtListenerInfo[] infos = slot.flatInfos;
+                MulticastDelegate[] flatListeners = slot.flatListeners;
+                Action<object[]>[] runnables = slot.flatRunnables;
+                for (int i = 0; i < infos.Length; i++) {
                     try {
-                        handle.nextListener = listenerKvp.Key;
-                        if (!handle.shouldProcess()) continue;
-                        Action<object[]> runnable = getRunnable(type, eventName, listenerKvp.Key, listenerKvp.Value);
+                        EvtHandle h = frameHandles[depth];
+                        if (h != null) {
+                            h.nextListener = infos[i];
+                            if (!h.shouldProcess()) continue;
+                        }
+                        Action<object[]> runnable = runnables[i];
+                        if (runnable == null) runnables[i] = runnable = getRunnable(slot, infos[i], flatListeners[i]);
                         runnable.Invoke(parameters);
                     }
                     catch (Exception e) {
@@ -507,10 +688,7 @@ namespace Fries.EvtSystem {
                     }
                 }
             }
-            finally {
-                EvtHandle eh = evtHandles.Pop();
-                retEvtHandle(type, eventName, eh);
-            }
+            finally { popFrame(depth, slot); }
         }
 
         private void Awake() {

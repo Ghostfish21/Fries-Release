@@ -22,27 +22,33 @@ namespace Fries.EvtSystem {
     }
     
     public static class ClassEvtParamPool<T> where T : new() {
-        private static List<T> pool = new();
+        private static T[] items = new T[4];
+        private static int count;
 
         static ClassEvtParamPool() => ClassEvtParamPoolCleaner.recordType(typeof(T));
-        
+
         public static void clear() {
-            pool ??= new List<T>();
-            pool.Clear();
+            if (items == null) items = new T[4];
+            else Array.Clear(items, 0, items.Length);
+            count = 0;
         }
 
         public static T pop() {
-            if (pool == null) pool = new();
-            if (pool.Count == 0) return new T();
-            T t = pool[^1];
-            pool.RemoveAt(pool.Count - 1);
-            return t;
+            int c = count;
+            if (c == 0) return new T();
+            count = c - 1;
+            return items[c - 1];
         }
 
         public static void push(T t) {
-            if (pool == null)
-                pool = new();
-            pool.Add(t);
+            T[] arr = items;
+            int c = count;
+            if (c == arr.Length) {
+                Array.Resize(ref arr, c * 2);
+                items = arr;
+            }
+            arr[c] = t;
+            count = c + 1;
         }
     }
 }
