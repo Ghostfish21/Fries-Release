@@ -1,6 +1,6 @@
 {
   "name": "guiyu.fries",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "displayName": "Fries Util Pack",
   "description": "A unity utility package",
   "unity": "2019.4",
@@ -8,5 +8,8 @@
     "name": "Guiyuuuuu_",
     "email": "Gf1158023071@gmail.com",
     "url": ""
+  },
+  "dependencies": {
+    "com.unity.burst": "1.8.27"
   }
 }
